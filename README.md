@@ -2,7 +2,7 @@
 
 ## Project Overview
 
-This project demonstrates containerization of a Python Flask web application with Redis as its backend data store.
+This project demonstrates containerization of a Python Flask web application using Redis as its backend data store.
 
 The application tracks website visits using Redis. Docker CLI, Dockerfile, Docker Networking, Docker Volumes, Docker Hub, and Docker Compose are used to build, run, and manage the application.
 
@@ -14,6 +14,7 @@ The application tracks website visits using Redis. Docker CLI, Dockerfile, Docke
 - Docker
 - Docker Compose
 - Docker Hub
+- Trivy
 
 ## Project Structure
 
@@ -24,6 +25,7 @@ docker-task/
 ├── requirements.txt
 ├── Dockerfile
 ├── docker-compose.yml
+├── .dockerignore
 ├── README.md
 └── screenshots/
 ```
@@ -75,7 +77,7 @@ The Flask application image was built successfully.
 
 ![Docker Image Build](screenshots/docker-image-build.PNG)
 
-![Image Size](screenshots/image-size-and-network.PNG)
+![Image Size and Network](screenshots/image-size-and-network.PNG)
 
 ## Part 3 — Docker Networking
 
@@ -89,7 +91,7 @@ docker run -d --name redis --network app-net redis:7-alpine
 docker run -d --name web-app --network app-net -p 5002:5000 -e REDIS_HOST=redis visit-counter:v1
 ```
 
-The Flask application communicates with Redis using the hostname `redis`.
+The Flask application communicates with Redis using the hostname `redis` through Docker's internal DNS.
 
 Tested the application at:
 
@@ -105,7 +107,7 @@ Tested Redis data persistence.
 
 First, Redis was run without a volume. After removing and recreating the container, the visit counter reset.
 
-Then a named volume was created:
+Then a named volume was used:
 
 ```powershell
 docker run -d --name redis --network app-net -v redis-data:/data redis:7-alpine redis-server --appendonly yes
@@ -119,23 +121,30 @@ After removing and recreating the Redis container with the same volume, the visi
 
 ## Part 5 — Docker Hub
 
-Logged in to Docker Hub, tagged the image, and pushed it to the repository.
+Logged in to Docker Hub, tagged the images, and pushed them to the repository.
+
+### Published Images
+
+**Original Image (v1):**
 
 ```powershell
-docker login
-
 docker tag visit-counter:v1 shereenhasnain/visit-counter:v1
-
 docker push shereenhasnain/visit-counter:v1
-
 docker pull shereenhasnain/visit-counter:v1
 ```
 
-Docker Hub repository:
+**Security-Updated Image (v3):**
 
+```powershell
+docker tag visit-counter:v3 shereenhasnain/visit-counter:v3
+docker push shereenhasnain/visit-counter:v3
+docker pull shereenhasnain/visit-counter:v3
+```
+
+**Docker Hub Repository:**  
 https://hub.docker.com/r/shereenhasnain/visit-counter
 
-The image was successfully pushed, pulled, and run from Docker Hub.
+Both images were successfully published to Docker Hub.
 
 ![Docker Hub Setup](screenshots/Docker%20Hub%20Setup.PNG)
 
@@ -181,6 +190,8 @@ Removed containers and the Compose volume:
 docker compose down -v
 ```
 
+`docker compose down` preserves named volumes, while `docker compose down -v` also removes the Compose-managed named volumes.
+
 ![Docker Compose](screenshots/Docker%20Compose.PNG)
 
 ![Docker Compose Logs](screenshots/docker-compose-logs.PNG)
@@ -200,14 +211,9 @@ Both services are connected to the same Docker network. Docker provides internal
 - `docker compose down` removes the containers and network but preserves named volumes.
 - `docker compose down -v` also removes the named volumes declared in the Compose configuration.
 
-## Conclusion
-
-Successfully containerized a Flask web application with Redis, tested Docker networking and persistent storage, published the Docker image to Docker Hub, and managed both services using Docker Compose.
-
-
 ## Bonus Features & Security
 
-The project includes the following additional Docker security and reliability improvements:
+The project includes additional Docker security and reliability improvements:
 
 - **Non-root user:** The Flask application runs as a dedicated non-root user named `app`.
 - **.dockerignore:** Excludes unnecessary files such as virtual environments, cache files, Git data, and environment files from the Docker build context.
@@ -224,4 +230,10 @@ The project includes the following additional Docker security and reliability im
 
 The remaining OS findings were reported as unfixed by the Trivy vulnerability database at the time of scanning.
 
-Screenshot: `screenshots/trivy-scan.PNG`
+![Trivy Security Scan](screenshots/trivy-scan.PNG)
+
+## Conclusion
+
+Successfully containerized a Flask web application with Redis, tested Docker networking and persistent storage, published the Docker image to Docker Hub, and managed both services using Docker Compose.
+
+The project also includes additional security and reliability improvements through a non-root user, Docker HEALTHCHECK, restart policies, and Trivy vulnerability scanning.
