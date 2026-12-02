@@ -1,10 +1,12 @@
-# Docker Task — Containerise a Web App
+# Docker Task — Containerize a Web App
 
 ## Project Overview
 
 This project demonstrates containerization of a Python Flask web application using Redis as its backend data store.
 
-The application tracks website visits using Redis. Docker CLI, Dockerfile, Docker Networking, Docker Volumes, Docker Hub, and Docker Compose are used to build, run, and manage the application.
+The application tracks website visits using Redis. Docker CLI, Dockerfile, Docker Networking, Docker Volumes, Docker Hub, Docker Compose, and monitoring tools are used to build, run, manage, and monitor the application.
+
+The project also includes container security scanning and real-time application and container monitoring.
 
 ## Technologies Used
 
@@ -15,6 +17,9 @@ The application tracks website visits using Redis. Docker CLI, Dockerfile, Docke
 - Docker Compose
 - Docker Hub
 - Trivy
+- Prometheus
+- Grafana
+- cAdvisor
 
 ## Project Structure
 
@@ -27,6 +32,10 @@ docker-task/
 ├── docker-compose.yml
 ├── .dockerignore
 ├── README.md
+│
+├── prometheus/
+│   └── prometheus.yml
+│
 └── screenshots/
 ```
 
@@ -141,7 +150,8 @@ docker push shereenhasnain/visit-counter:v3
 docker pull shereenhasnain/visit-counter:v3
 ```
 
-**Docker Hub Repository:**  
+**Docker Hub Repository:**
+
 https://hub.docker.com/r/shereenhasnain/visit-counter
 
 Both images were successfully published to Docker Hub.
@@ -196,6 +206,117 @@ docker compose down -v
 
 ![Docker Compose Logs](screenshots/docker-compose-logs.PNG)
 
+## Part 7 — Monitoring with Prometheus, Grafana & cAdvisor
+
+Implemented container and application monitoring using Prometheus, Grafana, and cAdvisor.
+
+### 1. Prometheus
+
+Configured Prometheus to collect metrics from the Flask application and cAdvisor.
+
+The configuration is stored in:
+
+`prometheus/prometheus.yml`
+
+Prometheus scrapes metrics from:
+
+- Flask application: `web:5000/metrics`
+- cAdvisor: `cadvisor:8080`
+
+Configured a 5-second scrape interval.
+
+Prometheus dashboard:
+
+`http://localhost:9090`
+
+Verified that both Flask and cAdvisor targets were UP on the Prometheus Targets page.
+
+![Prometheus Targets](screenshots/Prometheus%20Targets.PNG)
+
+### 2. Flask Application Metrics
+
+Integrated `prometheus-flask-exporter` into the Flask application.
+
+Updated `requirements.txt`:
+
+```text
+flask
+redis
+prometheus-flask-exporter
+```
+
+The Flask application exposes Prometheus metrics through:
+
+`http://localhost:5002/metrics`
+
+These metrics help monitor application-level activity, including HTTP requests and process information.
+
+### 3. cAdvisor
+
+Added cAdvisor to monitor Docker containers.
+
+cAdvisor provides container-level resource usage metrics, including:
+
+- CPU usage
+- Memory usage
+- Container statistics
+
+cAdvisor dashboard:
+
+`http://localhost:8083`
+
+![cAdvisor Screenshot 1](screenshots/CAdvisor%201.PNG)
+
+![cAdvisor Screenshot 2](screenshots/CAdvisor%202.PNG)
+
+![cAdvisor Screenshot 3](screenshots/CAdvisor%203.PNG)
+
+![cAdvisor Screenshot 4](screenshots/CAdvisor%204.PNG)
+
+### 4. Grafana
+
+Connected Grafana to Prometheus as its metrics data source.
+
+Grafana dashboard:
+
+`http://localhost:3000`
+
+Created monitoring panels to visualize:
+
+- Flask HTTP request count
+- Flask application health
+- Flask process memory usage
+- Docker container CPU usage
+- Docker container memory usage
+
+Used PromQL queries to retrieve and visualize metrics.
+
+**Docker CPU Usage:**
+
+```promql
+rate(container_cpu_usage_seconds_total[1m]) * 100
+```
+
+**Docker Memory Usage:**
+
+```promql
+container_memory_working_set_bytes / 1024 / 1024
+```
+
+**Flask Application Health:**
+
+```promql
+up{job="flask-app"}
+```
+
+**Flask Process Memory:**
+
+```promql
+process_resident_memory_bytes / 1024 / 1024
+```
+
+![Grafana Dashboard](screenshots/Grafana%20Dashboard.PNG)
+
 ## Questions and Answers
 
 ### 1. Why do we copy requirements.txt before app.py in the Dockerfile?
@@ -206,10 +327,26 @@ Docker caches each build layer. Dependencies usually do not change frequently, s
 
 Both services are connected to the same Docker network. Docker provides internal DNS resolution, so the Flask application can use the Redis service/container name `redis` as its hostname instead of an IP address.
 
-### 3. What is the difference between `docker compose down` and `docker compose down -v`?
+### 3. What is the difference between docker compose down and docker compose down -v?
 
 - `docker compose down` removes the containers and network but preserves named volumes.
 - `docker compose down -v` also removes the named volumes declared in the Compose configuration.
+
+### 4. What is Prometheus?
+
+Prometheus is an open-source monitoring and alerting toolkit that collects and stores metrics as time-series data.
+
+### 5. What is Grafana?
+
+Grafana is a visualization and monitoring platform used to create dashboards from metrics collected by data sources such as Prometheus.
+
+### 6. What is cAdvisor?
+
+cAdvisor collects and provides resource usage and performance information about running containers, including CPU and memory metrics.
+
+### 7. What is PromQL?
+
+PromQL is Prometheus Query Language. It is used to query, filter, and calculate metrics stored in Prometheus.
 
 ## Bonus Features & Security
 
@@ -234,6 +371,8 @@ The remaining OS findings were reported as unfixed by the Trivy vulnerability da
 
 ## Conclusion
 
-Successfully containerized a Flask web application with Redis, tested Docker networking and persistent storage, published the Docker image to Docker Hub, and managed both services using Docker Compose.
+Successfully containerized a Flask web application with Redis, tested Docker networking and persistent storage, published Docker images to Docker Hub, and managed multiple services using Docker Compose.
 
-The project also includes additional security and reliability improvements through a non-root user, Docker HEALTHCHECK, restart policies, and Trivy vulnerability scanning.
+The project also demonstrates container security scanning and monitoring through Prometheus, Grafana, and cAdvisor.
+
+This project provided hands-on experience with Docker fundamentals, container orchestration using Compose, persistent storage, security scanning, application metrics, and container resource monitoring.
