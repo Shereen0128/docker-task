@@ -1,8 +1,14 @@
 
 from flask import Flask
+from prometheus_flask_exporter import PrometheusMetrics
 import redis, os
 
 app = Flask(__name__)
+
+# Prometheus monitoring
+metrics = PrometheusMetrics(app)
+
+# Redis connection
 r = redis.Redis(host=os.getenv("REDIS_HOST", "redis"), port=6379)
 
 @app.route("/")
