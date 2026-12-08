@@ -42,7 +42,7 @@ stage('SonarQube Analysis') {
         stage('Deploy') {
             steps {
                 echo 'Deploying VisitOps...'
-                sh 'docker compose up -d'
+                sh 'docker compose up -d redis web'
             }
         }
     }
