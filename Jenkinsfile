@@ -20,13 +20,18 @@ stage('Test') {
 }
 
 
-        stage('SonarQube Analysis') {
-            steps {
-                withSonarQubeEnv('VisitOps-SonarQube') {
-                    sh '${tool "SonarScanner"}/bin/sonar-scanner'
-                }
+        
+stage('SonarQube Analysis') {
+    steps {
+        script {
+            def scannerHome = tool 'SonarScanner'
+
+            withSonarQubeEnv('VisitOps-SonarQube') {
+                sh "${scannerHome}/bin/sonar-scanner"
             }
         }
+    }
+}
 
         stage('Security Scan') {
             steps {
