@@ -10,13 +10,19 @@ pipeline {
             }
         }
 
-        stage('Test') {
-            steps {
-                echo 'Running application tests...'
-                sh 'python3 -m pip install -r requirements.txt pytest'
-                sh 'python3 -m pytest -v'
-            }
-        }
+        
+stage('Test') {
+    steps {
+        echo 'Running application tests in Python container...'
+        sh '''
+            docker run --rm \
+              -v "$WORKSPACE:/app" \
+              -w /app \
+              python:3.12-slim \
+              sh -c "pip install --no-cache-dir -r requirements.txt pytest && python -m pytest -v"
+        '''
+    }
+}
 
         stage('SonarQube Analysis') {
             steps {
