@@ -10,19 +10,15 @@ pipeline {
             }
         }
 
-        
+ 
 stage('Test') {
     steps {
-        echo 'Running application tests in Python container...'
-        sh '''
-            docker run --rm \
-              -v "$WORKSPACE:/app" \
-              -w /app \
-              python:3.12-slim \
-              sh -c "pip install --no-cache-dir -r requirements.txt pytest && python -m pytest -v"
-        '''
+        echo 'Running automated tests...'
+        sh 'docker build -f Dockerfile.test -t visitops-test .'
+        sh 'docker run --rm visitops-test'
     }
 }
+
 
         stage('SonarQube Analysis') {
             steps {
