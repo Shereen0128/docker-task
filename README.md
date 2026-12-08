@@ -1,25 +1,39 @@
-# Docker Task — Containerize a Web App
+# VisitOps — End-to-End DevOps Project
+
+An end-to-end DevOps project demonstrating Docker containerization, application deployment, CI/CD automation, security scanning, and monitoring using modern DevOps tools.
 
 ## Project Overview
 
-This project demonstrates containerization of a Python Flask web application using Redis as its backend data store.
+VisitOps is a Python Flask web application that tracks website visits using Redis as its backend data store.
 
-The application tracks website visits using Redis. Docker CLI, Dockerfile, Docker Networking, Docker Volumes, Docker Hub, Docker Compose, and monitoring tools are used to build, run, manage, and monitor the application.
+The project started with Docker fundamentals and was extended into a complete DevOps workflow covering:
 
-The project also includes container security scanning and real-time application and container monitoring.
+- Docker CLI and container management
+- Dockerfile and image optimization
+- Docker networking and volumes
+- Docker Hub image publishing
+- Docker Compose
+- Jenkins CI/CD automation
+- SonarQube code quality analysis
+- Trivy container security scanning
+- Prometheus application monitoring
+- Grafana dashboards
+- cAdvisor container monitoring
 
 ## Technologies Used
 
-- Python
-- Flask
-- Redis
-- Docker
-- Docker Compose
-- Docker Hub
-- Trivy
-- Prometheus
-- Grafana
-- cAdvisor
+| Category | Tools |
+|---|---|
+| Application | Python, Flask |
+| Backend Store | Redis |
+| Containerization | Docker, Docker Compose |
+| Image Registry | Docker Hub |
+| CI/CD | Jenkins |
+| Code Quality | SonarQube |
+| Security Scanning | Trivy |
+| Monitoring | Prometheus, Grafana, cAdvisor |
+| Testing | Pytest |
+| Version Control | Git, GitHub |
 
 ## Project Structure
 
@@ -29,9 +43,18 @@ docker-task/
 ├── app.py
 ├── requirements.txt
 ├── Dockerfile
+├── Dockerfile.test
 ├── docker-compose.yml
+├── Jenkinsfile
+├── sonar-project.properties
 ├── .dockerignore
 ├── README.md
+│
+├── tests/
+│   └── test_app.py
+│
+├── jenkins/
+│   └── Dockerfile
 │
 ├── prometheus/
 │   └── prometheus.yml
@@ -41,7 +64,7 @@ docker-task/
 
 ## Part 1 — Docker Basics
 
-Practiced basic Docker commands:
+Practiced essential Docker commands for running, inspecting, managing, and removing containers and images.
 
 ```powershell
 docker run -d --name web -p 8082:80 nginx
@@ -55,7 +78,9 @@ docker images
 docker rmi nginx
 ```
 
-Nginx was successfully started and accessed through `http://localhost:8082`.
+Successfully launched the Nginx container and accessed its welcome page.
+
+URL: `http://localhost:8082`
 
 ### Screenshots
 
@@ -71,11 +96,11 @@ Nginx was successfully started and accessed through `http://localhost:8082`.
 
 ![Docker Image Removal](screenshots/docker-rmi.PNG)
 
-## Part 2 — Dockerfile
+## Part 2 — Dockerfile and Image Building
 
-Created a Dockerfile using `python:3.12-slim` as the base image.
+Created a Dockerfile using `python:3.12-slim` as the base image to containerize the Flask application.
 
-Built the image:
+Built the application image:
 
 ```powershell
 docker build -t visit-counter:v1 .
@@ -84,13 +109,15 @@ docker images visit-counter
 
 The Flask application image was built successfully.
 
+### Screenshots
+
 ![Docker Image Build](screenshots/docker-image-build.PNG)
 
 ![Image Size and Network](screenshots/image-size-and-network.PNG)
 
 ## Part 3 — Docker Networking
 
-Created a custom Docker network and connected the Flask and Redis containers.
+Created a custom Docker network to enable communication between the Flask application and Redis.
 
 ```powershell
 docker network create app-net
@@ -100,29 +127,37 @@ docker run -d --name redis --network app-net redis:7-alpine
 docker run -d --name web-app --network app-net -p 5002:5000 -e REDIS_HOST=redis visit-counter:v1
 ```
 
-The Flask application communicates with Redis using the hostname `redis` through Docker's internal DNS.
+Both containers communicate through Docker's internal DNS resolution.
 
-Tested the application at:
+The Flask application uses the hostname `redis` to connect to the Redis container instead of relying on a hardcoded IP address.
+
+Application URL:
 
 `http://localhost:5002`
+
+### Screenshots
 
 ![Flask Container](screenshots/11-flask-container.PNG)
 
 ![Redis Visit Counter](screenshots/12-redis-visit-counter.PNG)
 
-## Part 4 — Docker Volumes
+## Part 4 — Docker Volumes and Data Persistence
 
-Tested Redis data persistence.
+Tested Redis data persistence using Docker volumes.
 
-First, Redis was run without a volume. After removing and recreating the container, the visit counter reset.
+Initially, Redis was run without persistent storage. After removing and recreating the container, the visit counter reset.
 
-Then a named volume was used:
+Then a named volume was configured:
 
 ```powershell
 docker run -d --name redis --network app-net -v redis-data:/data redis:7-alpine redis-server --appendonly yes
 ```
 
-After removing and recreating the Redis container with the same volume, the visit counter data was preserved.
+After recreating the Redis container with the same volume, the visit counter data was preserved.
+
+This demonstrated how Docker volumes maintain application data independently of container lifecycle.
+
+### Screenshots
 
 ![Redis Data Reset](screenshots/13-redis-data-reset.PNG)
 
@@ -130,11 +165,9 @@ After removing and recreating the Redis container with the same volume, the visi
 
 ## Part 5 — Docker Hub
 
-Logged in to Docker Hub, tagged the images, and pushed them to the repository.
+Published Docker images to Docker Hub to make the application image available for pulling and running in other environments.
 
-### Published Images
-
-**Original Image (v1):**
+### Original Image (v1)
 
 ```powershell
 docker tag visit-counter:v1 shereenhasnain/visit-counter:v1
@@ -142,7 +175,7 @@ docker push shereenhasnain/visit-counter:v1
 docker pull shereenhasnain/visit-counter:v1
 ```
 
-**Security-Updated Image (v3):**
+### Security-Updated Image (v3)
 
 ```powershell
 docker tag visit-counter:v3 shereenhasnain/visit-counter:v3
@@ -150,11 +183,13 @@ docker push shereenhasnain/visit-counter:v3
 docker pull shereenhasnain/visit-counter:v3
 ```
 
-**Docker Hub Repository:**
+Docker Hub Repository:
 
 https://hub.docker.com/r/shereenhasnain/visit-counter
 
-Both images were successfully published to Docker Hub.
+Both image versions were successfully published.
+
+### Screenshots
 
 ![Docker Hub Setup](screenshots/Docker%20Hub%20Setup.PNG)
 
@@ -166,7 +201,7 @@ Both images were successfully published to Docker Hub.
 
 ## Part 6 — Docker Compose
 
-Configured Flask and Redis services in `docker-compose.yml`.
+Configured Flask and Redis services using Docker Compose to simplify multi-container application management.
 
 Started the application:
 
@@ -186,50 +221,50 @@ Checked application logs:
 docker compose logs
 ```
 
-Tested the application at `http://localhost:5002`.
-
 Stopped and removed containers:
 
 ```powershell
 docker compose down
 ```
 
-Removed containers and the Compose volume:
+Removed containers and Compose-managed named volumes:
 
 ```powershell
 docker compose down -v
 ```
 
-`docker compose down` preserves named volumes, while `docker compose down -v` also removes the Compose-managed named volumes.
+**Important:** `docker compose down` preserves named volumes, while `docker compose down -v` also removes Compose-managed named volumes.
+
+### Screenshots
 
 ![Docker Compose](screenshots/Docker%20Compose.PNG)
 
 ![Docker Compose Logs](screenshots/docker-compose-logs.PNG)
 
-## Part 7 — Monitoring with Prometheus, Grafana & cAdvisor
+## Part 7 — Monitoring with Prometheus, Grafana and cAdvisor
 
-Implemented container and application monitoring using Prometheus, Grafana, and cAdvisor.
+Implemented application and container monitoring using Prometheus, Grafana, and cAdvisor.
 
 ### 1. Prometheus
 
 Configured Prometheus to collect metrics from the Flask application and cAdvisor.
 
-The configuration is stored in:
+Configuration file:
 
 `prometheus/prometheus.yml`
 
-Prometheus scrapes metrics from:
+Prometheus scrape targets:
 
 - Flask application: `web:5000/metrics`
 - cAdvisor: `cadvisor:8080`
 
 Configured a 5-second scrape interval.
 
-Prometheus dashboard:
+Prometheus URL:
 
 `http://localhost:9090`
 
-Verified that both Flask and cAdvisor targets were UP on the Prometheus Targets page.
+Verified that Flask and cAdvisor targets were UP on the Prometheus Targets page.
 
 ![Prometheus Targets](screenshots/Prometheus%20Targets.PNG)
 
@@ -245,23 +280,23 @@ redis
 prometheus-flask-exporter
 ```
 
-The Flask application exposes Prometheus metrics through:
+The application exposes Prometheus metrics through:
 
 `http://localhost:5002/metrics`
 
-These metrics help monitor application-level activity, including HTTP requests and process information.
+These metrics provide application-level information, including HTTP request activity and process statistics.
 
 ### 3. cAdvisor
 
-Added cAdvisor to monitor Docker containers.
+Added cAdvisor to monitor Docker containers and their resource consumption.
 
-cAdvisor provides container-level resource usage metrics, including:
+Metrics include:
 
 - CPU usage
 - Memory usage
 - Container statistics
 
-cAdvisor dashboard:
+cAdvisor URL:
 
 `http://localhost:8083`
 
@@ -277,7 +312,7 @@ cAdvisor dashboard:
 
 Connected Grafana to Prometheus as its metrics data source.
 
-Grafana dashboard:
+Grafana URL:
 
 `http://localhost:3000`
 
@@ -289,27 +324,27 @@ Created monitoring panels to visualize:
 - Docker container CPU usage
 - Docker container memory usage
 
-Used PromQL queries to retrieve and visualize metrics.
+Used PromQL queries to retrieve and visualize monitoring metrics.
 
-**Docker CPU Usage:**
+**Docker CPU Usage**
 
 ```promql
 rate(container_cpu_usage_seconds_total[1m]) * 100
 ```
 
-**Docker Memory Usage:**
+**Docker Memory Usage**
 
 ```promql
 container_memory_working_set_bytes / 1024 / 1024
 ```
 
-**Flask Application Health:**
+**Flask Application Health**
 
 ```promql
 up{job="flask-app"}
 ```
 
-**Flask Process Memory:**
+**Flask Process Memory**
 
 ```promql
 process_resident_memory_bytes / 1024 / 1024
@@ -317,20 +352,198 @@ process_resident_memory_bytes / 1024 / 1024
 
 ![Grafana Dashboard](screenshots/Grafana%20Dashboard.PNG)
 
+## Part 8 — Jenkins CI/CD Pipeline
+
+Extended VisitOps with an automated CI/CD pipeline using Jenkins.
+
+The pipeline automates Docker image building, application testing, code quality analysis, security scanning, and deployment.
+
+### Pipeline Workflow
+
+```text
+GitHub Repository
+       |
+       v
+   Jenkins
+       |
+       v
+  Docker Build
+       |
+       v
+ Automated Tests
+       |
+       v
+ SonarQube Analysis
+       |
+       v
+  Trivy Security Scan
+       |
+       v
+    Deployment
+       |
+       v
+ Flask + Redis
+```
+
+### Pipeline Stages
+
+**1. Build**
+
+Builds the Flask application Docker image.
+
+**2. Test**
+
+Runs automated Python tests using pytest.
+
+**3. SonarQube Analysis**
+
+Performs static code analysis to identify code quality issues.
+
+**4. Security Scan**
+
+Uses Trivy to scan the Docker image for known vulnerabilities.
+
+**5. Deploy**
+
+Deploys the Redis and Flask services using Docker Compose.
+
+Deployment command:
+
+```bash
+docker compose up -d redis web
+```
+
+The deployment uses a separate host port (`5003`) to avoid conflicts with the existing application running on port `5002`.
+
+### Jenkins Pipeline Verification
+
+The pipeline completed successfully with:
+
+- Docker image build successful.
+- Automated tests passed (2/2).
+- SonarQube analysis successful.
+- Trivy vulnerability scan completed.
+- Redis and Flask deployment successful.
+- Application verified through the browser.
+
+### SonarQube
+
+SonarQube was integrated with Jenkins to perform automated static code analysis.
+
+Project key: `visitops`
+
+Project name: `VisitOps`
+
+### Trivy
+
+Trivy was integrated into the Jenkins pipeline to scan the Docker image for known security vulnerabilities.
+
+The scan completed and reported vulnerabilities for review. A successful scan execution does not mean the image is vulnerability-free.
+
+## Part 9 — Security and Reliability Improvements
+
+Additional improvements implemented in the project:
+
+- **Non-root application user:** Runs the Flask application using a dedicated non-root user.
+- **.dockerignore:** Excludes unnecessary files from the Docker build context.
+- **Docker HEALTHCHECK:** Checks application availability.
+- **Restart policies:** Configured restart behavior for application services.
+- **Trivy scanning:** Checks Docker images for known vulnerabilities.
+- **Automated testing:** Validates application behavior before deployment.
+
+### Trivy Security Scan
+
+Trivy was used to scan multiple application image versions.
+
+Previously recorded scan results included:
+
+- Initial image (`visit-counter:v2`): 54 HIGH findings and 0 CRITICAL findings.
+- Updated image (`visit-counter:v3`): 53 findings remained after updating Debian packages.
+- A scan using `--ignore-unfixed` reported no fixable HIGH/CRITICAL findings.
+- An earlier Python package scan reported no vulnerabilities.
+
+The latest Jenkins pipeline scan also reported vulnerabilities. These findings should be reviewed and remediated where fixes are available.
+
+![Trivy Security Scan](screenshots/trivy-scan.PNG)
+
+## Application and Monitoring URLs
+
+| Service | Local URL |
+|---|---|
+| VisitOps Application (Compose) | http://localhost:5002 |
+| VisitOps Application (Jenkins deployment) | http://localhost:5003 |
+| Prometheus | http://localhost:9090 |
+| Grafana | http://localhost:3000 |
+| cAdvisor | http://localhost:8083 |
+| Jenkins | http://localhost:8082 |
+| SonarQube | http://localhost:9000 |
+
+These URLs are for the local development environment and assume the corresponding services are running.
+
+## Run the Application Locally
+
+### Prerequisites
+
+- Docker Desktop
+- Git
+
+### Clone the Repository
+
+```bash
+git clone https://github.com/Shereen0128/docker-task.git
+cd docker-task
+```
+
+### Start the Services
+
+```bash
+docker compose up -d --build
+```
+
+### Verify Running Containers
+
+```bash
+docker compose ps
+```
+
+### View Logs
+
+```bash
+docker compose logs
+```
+
+Open the application:
+
+`http://localhost:5002`
+
+## Automated Testing
+
+The project includes automated tests using pytest.
+
+Tests verify:
+
+- Flask application HTTP response.
+- Redis visit counter functionality.
+- Correct interaction with the Redis counter.
+
+The Jenkins pipeline executes the automated tests as part of the CI/CD workflow.
+
+Latest pipeline result: **2 tests passed.**
+
 ## Questions and Answers
 
 ### 1. Why do we copy requirements.txt before app.py in the Dockerfile?
 
-Docker caches each build layer. Dependencies usually do not change frequently, so copying `requirements.txt` and installing dependencies before copying `app.py` allows Docker to reuse the cached dependency layer when only application code changes. This makes builds faster.
+Docker caches build layers. Dependencies usually do not change as frequently as application code. Copying `requirements.txt` and installing dependencies first allows Docker to reuse the dependency layer when only application code changes, making subsequent builds faster.
 
-### 2. How does the Flask application connect to Redis using the name `redis`?
+### 2. How does Flask connect to Redis using the hostname `redis`?
 
-Both services are connected to the same Docker network. Docker provides internal DNS resolution, so the Flask application can use the Redis service/container name `redis` as its hostname instead of an IP address.
+Both services are connected to the same Docker network. Docker provides internal DNS resolution, allowing Flask to use the Redis service name as its hostname instead of a hardcoded IP address.
 
-### 3. What is the difference between docker compose down and docker compose down -v?
+### 3. What is the difference between `docker compose down` and `docker compose down -v`?
 
-- `docker compose down` removes the containers and network but preserves named volumes.
-- `docker compose down -v` also removes the named volumes declared in the Compose configuration.
+- `docker compose down` removes containers and networks while preserving named volumes.
+- `docker compose down -v` also removes the Compose-managed named volumes.
 
 ### 4. What is Prometheus?
 
@@ -342,37 +555,60 @@ Grafana is a visualization and monitoring platform used to create dashboards fro
 
 ### 6. What is cAdvisor?
 
-cAdvisor collects and provides resource usage and performance information about running containers, including CPU and memory metrics.
+cAdvisor collects resource usage and performance information about running containers, including CPU and memory metrics.
 
 ### 7. What is PromQL?
 
 PromQL is Prometheus Query Language. It is used to query, filter, and calculate metrics stored in Prometheus.
 
-## Bonus Features & Security
+### 8. What is Jenkins?
 
-The project includes additional Docker security and reliability improvements:
+Jenkins is an automation server used to build CI/CD pipelines and automate software development workflows.
 
-- **Non-root user:** The Flask application runs as a dedicated non-root user named `app`.
-- **.dockerignore:** Excludes unnecessary files such as virtual environments, cache files, Git data, and environment files from the Docker build context.
-- **HEALTHCHECK:** Docker checks whether the Flask application is responding on port 5000.
-- **Restart Policy:** Docker Compose uses `unless-stopped` for both web and Redis services.
-- **Trivy Security Scan:** Scanned the Docker image for HIGH and CRITICAL vulnerabilities.
+### 9. What is SonarQube?
 
-### Trivy Scan Results
+SonarQube is a code quality and static analysis platform that helps identify bugs, vulnerabilities, and code quality issues.
 
-- Initial scan (`visit-counter:v2`): 54 HIGH findings and 0 CRITICAL findings.
-- Updated image (`visit-counter:v3`): 53 findings remained after updating Debian packages.
-- Final scan with `--ignore-unfixed`: 0 fixable HIGH/CRITICAL findings.
-- Python package scan: 0 vulnerabilities detected.
+### 10. What is Trivy?
 
-The remaining OS findings were reported as unfixed by the Trivy vulnerability database at the time of scanning.
+Trivy is an open-source security scanner used to identify vulnerabilities in container images, filesystems, and other software artifacts.
 
-![Trivy Security Scan](screenshots/trivy-scan.PNG)
+### 11. What is CI/CD?
+
+Continuous Integration (CI) automates the process of integrating and testing code changes. Continuous Delivery or Deployment (CD) automates the process of preparing or deploying application releases.
+
+## Learning Outcomes
+
+Through this project, I gained hands-on experience with:
+
+- Building and managing Docker images and containers.
+- Creating custom Docker networks.
+- Managing persistent storage using Docker volumes.
+- Publishing images to Docker Hub.
+- Managing multi-container applications using Docker Compose.
+- Creating Jenkins CI/CD pipelines.
+- Running automated tests using pytest.
+- Performing static code analysis using SonarQube.
+- Scanning container images using Trivy.
+- Monitoring application metrics using Prometheus.
+- Building Grafana monitoring dashboards.
+- Monitoring container resources using cAdvisor.
+- Troubleshooting Docker networking, ports, and deployment issues.
 
 ## Conclusion
 
-Successfully containerized a Flask web application with Redis, tested Docker networking and persistent storage, published Docker images to Docker Hub, and managed multiple services using Docker Compose.
+VisitOps demonstrates an end-to-end practical DevOps workflow, starting from Docker fundamentals and progressing to automated CI/CD, security scanning, and monitoring.
 
-The project also demonstrates container security scanning and monitoring through Prometheus, Grafana, and cAdvisor.
+The project combines a Flask application and Redis with Docker Compose, Jenkins, SonarQube, Trivy, Prometheus, Grafana, and cAdvisor.
 
-This project provided hands-on experience with Docker fundamentals, container orchestration using Compose, persistent storage, security scanning, application metrics, and container resource monitoring.
+It provided practical experience in containerization, automation, application deployment, monitoring, and troubleshooting.
+
+## Author
+
+**Shereen Hasnain**
+
+GitHub: https://github.com/Shereen0128
+
+Project Repository: https://github.com/Shereen0128/docker-task
+
+Docker Hub: https://hub.docker.com/r/shereenhasnain/visit-counter
