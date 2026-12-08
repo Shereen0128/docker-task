@@ -48,5 +48,50 @@ services:
       - /dev/disk/:/dev/disk:ro
     restart: unless-stopped
 
+  jenkins:
+    build: ./jenkins
+    container_name: visitops-jenkins
+    user: root
+    ports:
+      - "8082:8080"
+      - "50000:50000"
+    volumes:
+      - jenkins-data:/var/jenkins_home
+      - /var/run/docker.sock:/var/run/docker.sock
+    restart: unless-stopped
+
+  postgres:
+    image: postgres:17-alpine
+    container_name: sonarqube-db
+    environment:
+      POSTGRES_USER: sonar
+      POSTGRES_PASSWORD: sonar_secure_password
+      POSTGRES_DB: sonarqube
+    volumes:
+      - postgres-data-v2:/var/lib/postgresql/data
+    restart: unless-stopped
+
+  sonarqube:
+    image: sonarqube:community
+    container_name: sonarqube
+    depends_on:
+      - postgres
+    environment:
+      SONAR_JDBC_URL: jdbc:postgresql://postgres:5432/sonarqube
+      SONAR_JDBC_USERNAME: sonar
+      SONAR_JDBC_PASSWORD: sonar_secure_password
+    ports:
+      - "9000:9000"
+    volumes:
+      - sonarqube-data-v2:/opt/sonarqube/data
+      - sonarqube-extensions-v2:/opt/sonarqube/extensions
+      - sonarqube-logs-v2:/opt/sonarqube/logs
+    restart: unless-stopped
+
 volumes:
   redis-data:
+  jenkins-data:
+  postgres-data-v2:
+  sonarqube-data-v2:
+  sonarqube-extensions-v2:
+  sonarqube-logs-v2:
